@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4f0e8" />
+    <title>Local LLM on your desktop</title>
+    <style>
+      :root {
+        --bg: #f4f0e8;
+        --ink: #1c1915;
+        --muted: #5c564c;
+        --line: #d6cfc3;
+        --card: #fffdf8;
+        --accent: #0f5c4c;
+        --accent-soft: #e4f0ec;
+        --core: #12352d;
+        --pad: max(16px, env(safe-area-inset-left));
+        --pad-r: max(16px, env(safe-area-inset-right));
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+          serif;
+        line-height: 1.45;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        min-height: 100dvh;
+        background-image: radial-gradient(
+            circle at 12% 0%,
+            rgba(15, 92, 76, 0.08),
+            transparent 42%
+          ),
+          radial-gradient(
+            circle at 100% 18%,
+            rgba(28, 25, 21, 0.05),
+            transparent 36%
+          );
+      }
+
+      main {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 28px var(--pad-r) 64px var(--pad);
+      }
+
+      .eyebrow {
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+
+      h1 {
+        font-size: clamp(1.85rem, 7vw, 2.35rem);
+        line-height: 1.1;
+        margin: 0 0 12px;
+        font-weight: 700;
+      }
+
+      .lede {
+        margin: 0 0 22px;
+        color: var(--muted);
+        font-size: 1.05rem;
+      }
+
+      .callout {
+        background: var(--accent-soft);
+        border-left: 3px solid var(--accent);
+        padding: 12px 14px;
+        margin: 0 0 28px;
+        font-size: 0.98rem;
+      }
+
+      h2 {
+        font-size: 1.25rem;
+        margin: 0 0 12px;
+      }
+
+      h3 {
+        font-size: 1.05rem;
+        margin: 0 0 4px;
+      }
+
+      section {
+        margin-bottom: 32px;
+      }
+
+      .flow {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .node {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 14px 12px;
+      }
+
+      .node.core {
+        border-color: var(--accent);
+        background: linear-gradient(180deg, #fffdf8 0%, var(--accent-soft) 100%);
+      }
+
+      .node strong {
+        display: block;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.95rem;
+        margin-bottom: 2px;
+      }
+
+      .node span {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .arrow {
+        display: flex;
+        justify-content: center;
+        color: var(--accent);
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.85rem;
+        padding: 6px 0;
+        letter-spacing: 0.04em;
+      }
+
+      .step {
+        margin-bottom: 18px;
+      }
+
+      .step-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .num {
+        display: inline-flex;
+        width: 1.5rem;
+        height: 1.5rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: var(--core);
+        color: #f7f3ea;
+        font-size: 0.78rem;
+      }
+
+      pre {
+        margin: 0 0 8px;
+        padding: 12px;
+        background: #1c1915;
+        color: #f4f0e8;
+        border-radius: 10px;
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        line-height: 1.4;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+
+      .card p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .hw {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+
+      .tag {
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 3px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .order {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+
+      .order ol {
+        margin: 8px 0 0;
+        padding-left: 1.2rem;
+      }
+
+      .order li {
+        margin-bottom: 6px;
+      }
+
+      footer {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Desktop terminal sketch</p>
+      <h1>Local LLM on your desktop</h1>
+      <p class="lede">
+        One runtime on your machine, a model file on disk, optional hooks into
+        your own tools.
+      </p>
+
+      <div class="callout">
+        The model never leaves your computer. Your terminal talks to a local
+        server; that server loads weights from disk and answers offline.
+      </div>
+
+      <section>
+        <h2>Architecture</h2>
+        <div class="flow">
+          <div class="node">
+            <strong>You</strong>
+            <span>prompts, files, tasks</span>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="node">
+            <strong>Terminal</strong>
+            <span>CLI chat / scripts</span>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="node core">
+            <strong>Runtime</strong>
+            <span>Ollama or llama.cpp</span>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="node core">
+            <strong>Model weights</strong>
+            <span>GGUF file on disk</span>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="node">
+            <strong>Local tools</strong>
+            <span>files, git, RAG</span>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="node">
+            <strong>Your agent</strong>
+            <span>script loop back to the terminal</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Minimal setup</h2>
+
+        <div class="step">
+          <div class="step-label"><span class="num">1</span> Install runtime</div>
+          <pre>curl -fsSL https://ollama.com/install.sh | sh</pre>
+          <p class="note">Or llama.cpp / LM Studio if you prefer.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">
+            <span class="num">2</span> Pull a model that fits
+          </div>
+          <pre>ollama pull llama3.2:3b</pre>
+          <p class="note">Start small (3B–8B). Step up only if needed.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">
+            <span class="num">3</span> Chat from the terminal
+          </div>
+          <pre>ollama run llama3.2:3b</pre>
+          <p class="note">Private chat. No API key.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">
+            <span class="num">4</span> Optional local API
+          </div>
+          <pre>curl http://localhost:11434/api/generate \
+  -d '{"model":"llama3.2:3b","prompt":"hi"}'</pre>
+          <p class="note">Same endpoint scripts and agents can call.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>What each layer buys you</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Runtime</h3>
+            <p>
+              Loads the model, manages GPU/CPU, keeps a session warm. Swap
+              models without rewriting scripts.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Model weights</h3>
+            <p>
+              The brain on disk. Bigger usually means better — and hungrier for
+              RAM/VRAM.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Local tools</h3>
+            <p>
+              File search, git, notes, or RAG over private docs. Data stays
+              home.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Agent loop</h3>
+            <p>
+              Ask the model → run a command → feed output back. Start as a
+              small script.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Hardware reality check</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="hw">
+              <h3>Laptop / no GPU</h3>
+              <span class="tag">1B–3B</span>
+            </div>
+            <p>Summaries and light help. Expect slower tokens.</p>
+          </div>
+          <div class="card">
+            <div class="hw">
+              <h3>8–16 GB VRAM</h3>
+              <span class="tag">7B–14B</span>
+            </div>
+            <p>Sweet spot for chat, coding help, and local agents.</p>
+          </div>
+          <div class="card">
+            <div class="hw">
+              <h3>24 GB+ VRAM</h3>
+              <span class="tag">32B–70B</span>
+            </div>
+            <p>Closer to strong cloud models for many tasks.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Build order</h2>
+        <div class="order">
+          <ol>
+            <li>Install runtime</li>
+            <li>Pull a small model</li>
+            <li>Chat in the terminal</li>
+            <li>Point one script at localhost</li>
+            <li>Only then add RAG or an agent loop</li>
+          </ol>
+        </div>
+      </section>
+
+      <footer>
+        Tip: don’t jump to agents before the base chat feels useful.
+      </footer>
+    </main>
+  </body>
+</html>
